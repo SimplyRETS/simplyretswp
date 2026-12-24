@@ -5,7 +5,7 @@ Tags: real estate, idx, mls, rets, reso web api
 Requires at least: 4.7
 Requires PHP: 7.0.27
 Tested up to: 7.1
-Stable tag: 3.3.0
+Stable tag: 3.3.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -236,7 +236,7 @@ listing sidebar widget.
 
 == Changelog ==
 
-= Unreleased =
+= 3.3.1 =
 
 * FIX: Resolve Plugin Check findings while preserving existing markup and customization hooks
 * FIX: Support open-house timezone conversion on WordPress 4.7 through 5.2
