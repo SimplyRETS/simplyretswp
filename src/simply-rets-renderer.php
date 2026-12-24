@@ -1700,9 +1700,9 @@ class SimplyRetsRenderer {
             $type_options = "";
             foreach ($prop_types as $key => $type) {
                 if ($type == $type_att) {
-                    $type_options .= "<option value='$type' selected>$type</option>";
+                    $type_options .= "<option value='" . esc_attr($type) . "' selected>" . esc_html($type) . "</option>";
                 } else {
-                    $type_options .= "<option value='$type'>$type</option>";
+                    $type_options .= "<option value='" . esc_attr($type) . "'>" . esc_html($type) . "</option>";
                 }
             }
 
@@ -1762,11 +1762,11 @@ class SimplyRetsRenderer {
                 . '          <input id="' . esc_attr($form_id . '-maxbaths') . '" name="sr_maxbaths" min="0" type="number" aria-label="Max Baths" placeholder="Max Baths.." />'
                 . '        </div>'
                 . '      </div>'
-                . '      <input type="hidden" name="sr_vendor"  value="' . $vendor . '" />'
-                . '      <input type="hidden" name="sr_brokers" value="' . $brokers . '" />'
-                . '      <input type="hidden" name="sr_agent"   value="' . $agent . '" />'
-                . '      <input type="hidden" name="sr_idx"     value="' . $idx . '" />'
-                . '      <input type="hidden" name="limit"      value="' . $limit . '" />'
+                . '      <input type="hidden" name="sr_vendor"  value="' . esc_attr($vendor) . '" />'
+                . '      <input type="hidden" name="sr_brokers" value="' . esc_attr($brokers) . '" />'
+                . '      <input type="hidden" name="sr_agent"   value="' . esc_attr($agent) . '" />'
+                . '      <input type="hidden" name="sr_idx"     value="' . esc_attr($idx) . '" />'
+                . '      <input type="hidden" name="limit"      value="' . esc_attr($limit) . '" />'
                 . '      <div>'
                 . '          <input class="submit button btn" type="submit" value="Search Properties">'
                 . '          <div class="sr-sort-wrapper">'
