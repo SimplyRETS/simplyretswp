@@ -1,0 +1,180 @@
+* Publishing SimplyRETS to WordPress.org
+
+Git remains the development source of truth. =scripts/release-wordpress.py=
+copies a selected Git release into the existing WordPress SVN checkout. It
+does not create or push Git tags, commit Git changes, or change plugin versions.
+It uses Python 3.6+ and the =git= and =svn= command-line clients. Publishing
+requires an SVN client supporting =--password-from-stdin=.
+
+** Before tagging
+
+1. Finish and test the release on =master=.
+2. Set matching versions in the plugin header, =SIMPLYRETSWP_VERSION= (with
+   the =v= prefix), and the =Stable tag= in =src/readme.txt= (without =v=).
+3. Update both =CHANGELOG= and the changelog in =src/readme.txt=. Only the
+   latter goes to WordPress.org. The script requires the version's readme
+   changelog section but does not generate or check the wording of its entries.
+4. Manually tag the intended commit, for example =git tag -a v3.3.0 -m 'Release v3.3.0'=.
+   Never move an existing published tag. Git tag publication remains a separate
+   manual action. The script accepts annotated and lightweight tags.
+
+The release tag must be reachable from local =master=, and the previous tag
+must be an ancestor of the release tag. Fetch Git yourself before release;
+the script does not fetch or verify remote =master=. It reads tagged blobs,
+so local edits are not included. Plugin files come from =src/=; the optional
+=assets/blueprints/blueprint.json= comes from that same tag and is published
+to SVN's top-level =assets/blueprints/blueprint.json=.
+
+** Local configuration
+
+Keep these variables in your shell or a private file outside this repository:
+
+#+BEGIN_SRC sh
+export WP_SVN_DIR=/data/svn/simply-rets
+export WP_SVN_USERNAME=SimplyRETS
+# Optional when running the script from another checkout:
+# export WP_GIT_DIR=/home/cody/workspace/simplyrets/simplyretswp
+#+END_SRC
+
+=WP_SVN_PASSWORD= may contain your WordPress.org *SVN-specific* password.
+If unset, the script prompts without echoing it after publication is confirmed.
+The password is passed through stdin, never as a process argument, and is
+not cached by the script's commit. The script does not automatically load
+an env file. Directory and username options also accept =--svn-dir=,
+=--git-dir=, and =--username= overrides.
+
+** Preview, prepare, or publish
+
+Run from the Git repository root. These are alternative modes:
+
+#+BEGIN_SRC sh
+# Default: read-only comparison against the current local SVN checkout.
+python3 scripts/release-wordpress.py v3.2.9 v3.3.0
+
+# Explicit equivalent; no SVN update, filesystem writes, or remote access.
+python3 scripts/release-wordpress.py v3.2.9 v3.3.0 --dry-run
+
+# Update SVN and stage trunk, tag, and any blueprint change locally; never commit.
+python3 scripts/release-wordpress.py v3.2.9 v3.3.0 --prepare
+
+# Start with a clean checkout, stage, review status, and confirm publication.
+python3 scripts/release-wordpress.py v3.2.9 v3.3.0 --publish
+#+END_SRC
+
+=--publish= shows the changed paths and SVN summary, then requires you to
+type the release tag (for example =v3.3.0=) before one SVN commit containing
+=trunk=, =tags/3.3.0=, and =assets= when the blueprint changes. There is no
+unattended confirmation bypass.
+=--prepare= and =--publish= update SVN first and require a clean checkout.
+The default preview checks only your local SVN state; remote changes may
+cause the preparation or publication checks to fail later.
+
+If you choose =--prepare=, review and commit the prepared release manually:
+
+#+BEGIN_SRC sh
+cd "$WP_SVN_DIR"
+svn status
+svn diff
+# Include assets only when the preparation plan lists it.
+svn commit trunk tags/3.3.0 assets -m '[v3.3.0] Bump version number' --username "$WP_SVN_USERNAME" --no-auth-cache
+#+END_SRC
+
+Do not run =--publish= on top of =--prepare=: the checkout is intentionally
+dirty. Use either a single =--publish= run or =--prepare= followed by review
+and a manual SVN commit. Declining the publish prompt also leaves the
+prepared release locally for inspection and manual commit.
+
+** What the script verifies
+
+- The SVN root is exactly =https://plugins.svn.wordpress.org/simply-rets=,
+  with full-depth =trunk/= and =tags/= directories and no SVN externals.
+  Existing =assets/= must also have full depth when publishing a blueprint.
+- No SVN changes, untracked files, ignored files, conflicts, switched paths,
+  or working-copy locks exist before preparation.
+- Every included Git-tracked plugin file except =readme.txt= in SVN trunk
+  matches the previous Git tag byte for byte. Plugin-code or dependency-manifest
+  drift stops the release instead of silently publishing a mix of versions.
+- SVN =trunk/readme.txt= may contain documentation corrections made after
+  the previous Git tag. It must still exist, name the previous release in
+  =Stable tag=, and include that release's changelog heading. The plan reports
+  when this readme differs from the previous Git tag.
+- All version fields and the readme changelog heading agree with the tags,
+  and the release version is newer than the previous version.
+- The target SVN tag does not already exist. Existing releases are never
+  overwritten.
+- Additions and deletions are scheduled with SVN. Renames become a delete
+  and an add; file contents come from the new tag, not your working tree.
+- Every new Git file is free of collisions with SVN-only files. Symlinks,
+  submodules, unsupported filenames, and changes to existing Git executable
+  modes are rejected for manual review.
+- The complete staged file contents match the expected release in trunk
+  and the new SVN tag. Neither contains =tests/= or =phpunit.xml=, including
+  empty test directories. Unexpected SVN changes stop the commit.
+
+The new release's =readme.txt= always comes from the selected Git tag and
+is verified byte for byte, just like the included plugin code. The previous
+readme exception does not relax checks on the new release, merge SVN-only
+documentation into it, or include uncommitted Git edits. Commit any manual
+readme corrections on =master= before tagging the next release so they carry
+forward. Published Git tags can remain unchanged after readme-only SVN fixes.
+
+Tracked files under =src/= are included except =src/tests/= and
+=src/phpunit.xml=. These remain in Git for development. Composer manifests
+remain included. Git documentation and top-level =CHANGELOG= are not copied.
+Existing empty SVN directories remain except excluded development directories.
+
+The plan lists deletions for =trunk/tests/= and =trunk/phpunit.xml= if they
+already exist. Preparation schedules their removal before copying trunk to
+the new release tag, including test files present only in SVN. Baseline checks
+ignore these excluded paths, so releases work whether previous SVN versions
+included tests or already omitted them. Historical SVN tags are not modified.
+
+SVN-only plugin files, including =vendor/= and =LICENSE=, are preserved and
+copied into the release tag. Plugin runtime =trunk/assets/= files are updated
+when their Git counterparts change.
+
+The one supported listing asset is =assets/blueprints/blueprint.json= at the
+Git repository root. When present in the release tag, it must be a regular,
+non-executable file containing a JSON object. The script adds or updates its
+matching path under SVN's top-level =assets/= and includes that directory in
+the release commit only when the file changes. It checks that all other
+listing assets remain unchanged, preserving SVN-only banners and screenshots.
+Existing SVN blueprint contents are replaced by the tagged Git contents;
+they need not match the previous plugin release. If the Git tag has no
+blueprint, existing SVN listing assets are left untouched, including any
+previously published blueprint. Removal requires a separate manual action.
+The top-level blueprint is not copied into =trunk/= or release tags.
+
+Publishing the blueprint does not enable public previews automatically.
+Test it through the plugin page's Advanced view, then explicitly enable
+public previews there when ready.
+
+** Dependencies and failures
+
+The plugin requires =vendor/autoload.php=, but =vendor/= is excluded from
+Git. The script verifies that this autoloader exists in SVN and preserves
+the existing vendor files. It does not rebuild dependencies or establish
+that the existing vendor files are correct. It stops if =composer.json= or
+=composer.lock= changed between tags. Dependency-changing releases need a
+separately built and verified production vendor bundle and a manual release;
+this script handles the existing incremental release workflow.
+
+Failures and cancellations leave local SVN changes in place. Nothing
+automatically reverts or deletes your work. Inspect =svn status= and
+=svn diff=, and decide whether to finish the prepared release manually or
+remove only its changes. A failed commit can have an uncertain outcome
+(for example, a network failure after the server accepted it): inspect
+the remote SVN log/tag before retrying. The script refuses dirty checkouts
+and existing release tags rather than guessing.
+
+After a successful commit, WordPress.org processes the tagged release.
+If Release Confirmation is enabled for this plugin, confirm the release
+through WordPress.org's emailed link/dashboard before it becomes available.
+Check the plugin download and update availability afterward; a successful
+SVN commit does not by itself verify the published ZIP or its installation.
+
+Official references:
+- [[https://developer.wordpress.org/plugins/wordpress-org/how-to-use-subversion/][WordPress SVN release workflow]]
+- [[https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/][Stable tag and plugin version behavior]]
+- [[https://make.wordpress.org/meta/handbook/tutorials-guides/svn-access/][SVN-specific credentials]]
+- [[https://developer.wordpress.org/plugins/wordpress-org/release-confirmation-emails/][Release Confirmation]]
