@@ -238,9 +238,13 @@ listing sidebar widget.
 
 = 3.3.1 =
 
+* SECURITY: Escape property type options and hidden field values in the property search form
 * FIX: Resolve Plugin Check findings while preserving existing markup and customization hooks
 * FIX: Support open-house timezone conversion on WordPress 4.7 through 5.2
 * IMPROVE: Bundle the existing fallback listing photo and use cached WordPress counts for Legacy Pages
+* FIX: Skip Galleria scripts for Classic Gallery and load Fancy Gallery styles when no gallery preference is set
+* IMPROVE: Request compressed API responses when cURL supports gzip decoding
+* NEW: Add a WordPress Playground blueprint for previewing the plugin with demo listings
 * REQUIRE: WordPress 4.7 or later; PHP 7.0.27 or later remains supported
 
 = 3.3.0 =
