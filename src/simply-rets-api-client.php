@@ -144,6 +144,13 @@ class SimplyRetsApiClient {
         $authkey  = get_option('sr_api_key');
         $url      = "https://{$authid}:{$authkey}@api.simplyrets.com/";
         $options  = SimplyRetsApiClient::srApiOptionsRequest($url);
+
+        // Keep the last successful metadata if the OPTIONS request fails.
+        if (!isset($options->vendors, $options->endpoints)
+            || !is_array($options->vendors) || !is_array($options->endpoints)) {
+            return;
+        }
+
         $vendors  = $options->vendors;
         $endpoints = $options->endpoints;
 

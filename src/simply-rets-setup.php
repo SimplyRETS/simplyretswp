@@ -17,6 +17,9 @@ class SimplyRetsSetup {
 
     public static function srActivate() {
         SimplyRetsSetup::srRegisterPostType();
+
+        add_option('sr_api_name', 'simplyrets');
+        add_option('sr_api_key', 'simplyrets');
         SimplyRetsApiClient::srUpdateAdvSearchOptions();
 
         wp_schedule_event(
@@ -25,8 +28,6 @@ class SimplyRetsSetup {
             'sr_update_adv_search_options_action'
         );
 
-        add_option('sr_api_name', 'simplyrets');
-        add_option('sr_api_key', 'simplyrets');
         add_option('sr_listing_gallery', 'fancy');
         add_option('sr_show_leadcapture', true);
         add_option('sr_search_map_position', 'map_above');
